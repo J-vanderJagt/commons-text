@@ -23,9 +23,7 @@ import org.apache.commons.lang3.CharUtils;
 
 /**
  * Translate escaped octal Strings back to their octal values.
- *
  * For example, "\45" should go back to being the specific value (a %).
- *
  * Note that this currently only supports the viable range of octal for Java; namely
  * 1 to 377. This is because parsing Java is the main use case.
  *
@@ -57,7 +55,7 @@ public class OctalUnescaper extends CharSequenceTranslator {
     public int translate(final CharSequence input, final int index, final Writer writer) throws IOException {
         final int remaining = input.length() - index - 1; // how many characters left, ignoring the first \
         final StringBuilder builder = new StringBuilder();
-        if (input.charAt(index) == '\\' && remaining > 0 && CharUtils.isOctal(input.charAt(index + 1))) {
+        if (isOctalEscapeStart(input, index, remaining)) {
             final int next = index + 1;
             final int next2 = index + 2;
             final int next3 = index + 3;
@@ -65,7 +63,7 @@ public class OctalUnescaper extends CharSequenceTranslator {
             builder.append(input.charAt(next));
             if (remaining > 1 && CharUtils.isOctal(input.charAt(next2))) {
                 builder.append(input.charAt(next2));
-                if (remaining > 2 && isZeroToThree(input.charAt(next)) && CharUtils.isOctal(input.charAt(next3))) {
+                if (isThreeDigitOctal(input, remaining, next, next3)) {
                     builder.append(input.charAt(next3));
                 }
             }
@@ -73,5 +71,31 @@ public class OctalUnescaper extends CharSequenceTranslator {
             return 1 + builder.length();
         }
         return 0;
+    }
+
+    /**
+     * Tests whether the character at {@code index} starts an octal escape: a backslash followed by an octal digit.
+     *
+     * @param input the input text.
+     * @param index the current index.
+     * @param remaining the number of characters left after {@code index}.
+     * @return whether an octal escape starts at {@code index}.
+     */
+    private boolean isOctalEscapeStart(final CharSequence input, final int index, final int remaining) {
+        return input.charAt(index) == '\\' && remaining > 0 && CharUtils.isOctal(input.charAt(index + 1));
+    }
+
+    /**
+     * Tests whether the escape can take a third octal digit. This is only allowed when the first digit is 0-3, which
+     * keeps the value within the range of a single byte (\377 at most).
+     *
+     * @param input the input text.
+     * @param remaining the number of characters left after the backslash.
+     * @param next the index of the first octal digit.
+     * @param next3 the index of the possible third octal digit.
+     * @return whether a third octal digit should be read.
+     */
+    private boolean isThreeDigitOctal(final CharSequence input, final int remaining, final int next, final int next3) {
+        return remaining > 2 && isZeroToThree(input.charAt(next)) && CharUtils.isOctal(input.charAt(next3));
     }
 }
