@@ -108,37 +108,37 @@ public class LongestCommonSubsequence implements SimilarityScore<Integer> {
      * @since 1.10.0
      */
     private static String algorithmC(final CharSequence left, final CharSequence right) {
-        final int m = left.length();
-        final int n = right.length();
+        final int leftLen = left.length();
+        final int rightLen = right.length();
         final StringBuilder out = new StringBuilder();
-        if (m == 1) { // Handle trivial cases, as per the paper
+        if (leftLen == 1) { // Handle trivial cases, as per the paper
             final char leftCh = left.charAt(0);
-            for (int j = 0; j < n; j++) {
+            for (int j = 0; j < rightLen; j++) {
                 if (leftCh == right.charAt(j)) {
                     out.append(leftCh);
                     break;
                 }
             }
-        } else if (n > 0 && m > 1) {
-            final int mid = m / 2; // Find the middle point
+        } else if (rightLen > 0 && leftLen > 1) {
+            final int mid = leftLen / 2; // Find the middle point
             final CharSequence leftFirstPart = left.subSequence(0, mid);
-            final CharSequence leftSecondPart = left.subSequence(mid, m);
+            final CharSequence leftSecondPart = left.subSequence(mid, leftLen);
             // Step 3 of the algorithm: two calls to Algorithm B
-            final int[] l1 = algorithmB(leftFirstPart, right);
-            final int[] l2 = algorithmB(reverse(leftSecondPart), reverse(right));
-            // Find k, as per the Step 4 of the algorithm
-            int k = 0;
-            int t = 0;
-            for (int j = 0; j <= n; j++) {
-                final int s = l1[j] + l2[n - j];
-                if (t < s) {
-                    t = s;
-                    k = j;
+            final int[] firstHalfLcsLen = algorithmB(leftFirstPart, right);
+            final int[] secondHalfLcsLen = algorithmB(reverse(leftSecondPart), reverse(right));
+            // Find bestSplitIndex, as per the Step 4 of the algorithm
+            int bestSplitIndex = 0;
+            int bestCombinedLen = 0;
+            for (int j = 0; j <= rightLen; j++) {
+                final int combinedLen = firstHalfLcsLen[j] + secondHalfLcsLen[rightLen - j];
+                if (bestCombinedLen < combinedLen) {
+                    bestCombinedLen = combinedLen;
+                    bestSplitIndex = j;
                 }
             }
             // Step 5: solve simpler problems, recursively
-            out.append(algorithmC(leftFirstPart, right.subSequence(0, k)));
-            out.append(algorithmC(leftSecondPart, right.subSequence(k, n)));
+            out.append(algorithmC(leftFirstPart, right.subSequence(0, bestSplitIndex)));
+            out.append(algorithmC(leftSecondPart, right.subSequence(bestSplitIndex, rightLen)));
         }
 
         return out.toString();
