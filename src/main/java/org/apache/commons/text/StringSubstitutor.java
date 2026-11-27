@@ -1497,20 +1497,14 @@ public class StringSubstitutor {
                             String varName = varNameExpr;
                             String varDefaultValue = null;
                             if (valueDelimMatcher != null) {
-                                final char[] varNameExprChars = varNameExpr.toCharArray();
-                                int valueDelimiterMatchLen = 0;
-                                for (int i = 0; i < varNameExprChars.length; i++) {
-                                    // if there's any nested variable when nested variable substitution disabled,
-                                    // then stop resolving name and default value.
-                                    if (!substitutionInVariablesEnabled && prefixMatcher.isMatch(varNameExprChars, i, i, varNameExprChars.length) != 0) {
-                                        break;
-                                    }
-                                    if (valueDelimMatcher.isMatch(varNameExprChars, i, 0, varNameExprChars.length) != 0) {
-                                        valueDelimiterMatchLen = valueDelimMatcher.isMatch(varNameExprChars, i, 0, varNameExprChars.length);
-                                        varName = varNameExpr.substring(0, i);
-                                        varDefaultValue = varNameExpr.substring(i + valueDelimiterMatchLen);
-                                        break;
-                                    }
+                                final int valueDelimiterPos = findValueDelimiterPosition(varNameExpr, valueDelimMatcher, prefixMatcher,
+                                        substitutionInVariablesEnabled);
+                                if (valueDelimiterPos >= 0) {
+                                    final char[] varNameExprChars = varNameExpr.toCharArray();
+                                    final int valueDelimiterMatchLen = valueDelimMatcher.isMatch(varNameExprChars, valueDelimiterPos, 0,
+                                            varNameExprChars.length);
+                                    varName = varNameExpr.substring(0, valueDelimiterPos);
+                                    varDefaultValue = varNameExpr.substring(valueDelimiterPos + valueDelimiterMatchLen);
                                 }
                             }
                             // on the first call initialize priorVariables
@@ -1553,6 +1547,32 @@ public class StringSubstitutor {
             }
         }
         return new Result(altered, lengthChange);
+    }
+
+    /**
+     * Finds the position of the value delimiter in a variable name expression, for example the {@code :-} in
+     * {@code name:-default}.
+     *
+     * @param varNameExpr the variable name expression.
+     * @param valueDelimMatcher the matcher for the value delimiter.
+     * @param prefixMatcher the matcher for the variable prefix.
+     * @param substitutionInVariablesEnabled whether substitution in variable names is enabled.
+     * @return the index where the delimiter starts, or -1 if there is none.
+     */
+    private static int findValueDelimiterPosition(final String varNameExpr, final StringMatcher valueDelimMatcher,
+                                                  final StringMatcher prefixMatcher, final boolean substitutionInVariablesEnabled) {
+        final char[] varNameExprChars = varNameExpr.toCharArray();
+        for (int i = 0; i < varNameExprChars.length; i++) {
+            // if there's any nested variable when nested variable substitution disabled,
+            // then stop resolving name and default value.
+            if (!substitutionInVariablesEnabled && prefixMatcher.isMatch(varNameExprChars, i, i, varNameExprChars.length) != 0) {
+                return -1;
+            }
+            if (valueDelimMatcher.isMatch(varNameExprChars, i, 0, varNameExprChars.length) != 0) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /**
